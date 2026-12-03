@@ -4,6 +4,16 @@ const KEY = 'sb_publishable_IkreG7naPa1h-d4kGp1gpA_sLU4tg5q';
 const AOA = 'https://appofapp-gh.vercel.app';
 const DOMAINS = ['architecture', 'urban', 'municipal'];
 const PAGE = 9;
+/* כלי הדגל: שישה כלים שמכסים את שלושת הקהלים ואת הדוגמאות המרכזיות. מוצגים ראשונים ומסומנים.
+   להחלפה: מזהה של כלי מאפליקציית האפליקציות (aoa_apps.id). */
+const FEATURED = [
+  'app-rova3d-20261115',   // תוכנית הבינוי, הזכויות והנספחים בתלת־ממד
+  'app-1791738683589',     // ביניינית: מה מותר לבנות בכתובת
+  'app-1791687543093',     // תקנות חוק התכנון והבנייה במרחב
+  'app-1774954041655',     // פרוגרמה בהעמדה
+  'app-1793845400000',     // איזה תמהיל עדיף
+  'app-1793838300000',     // מד הפרופורציות
+];
 
 /* ===== מקרא: קהל ופעולה. אותו סימן בכל מקום בדף ===== */
 const AUD = {
@@ -24,6 +34,26 @@ const ACT = {
   play: { label: 'משחק', desc: 'לומדים את העיר והתכנון דרך משחק.', icon: '<rect x="6" y="14" width="36" height="22" rx="4"/><path d="M14 22v6M11 25h6M32 23h.1M36 27h.1"/>' },
 };
 const ALIAS = { analyze: 'diagnose', organize: 'manage', learn: 'teach' };
+
+/* מקרה לקוח: מוצג רק כשמולא במספרים אמיתיים. התבנית והשאלות: docs/case-template.md
+   דוגמה למבנה (לא אמיתית, לא מוצגת):
+   { client: 'משרד אדריכלים, תל אביב', pain: '...', tool: 'app-...', before: ['יומיים', 'לבדיקת תוכנית'],
+     after: ['שעה', 'לבדיקת תוכנית'], quote: '...', who: 'שם, תפקיד' } */
+const CASE = null;
+
+function renderCase() {
+  if (!CASE) return;
+  const t = TOOLS.find((x) => x.id === CASE.tool);
+  const el = document.createElement('section');
+  el.className = 'sec wrap reveal in case';
+  el.innerHTML = `<div class="sec-head"><span class="n">מקרה</span><h2>${esc(CASE.client)}: <span class="mark">${esc(CASE.after[0])}</span> במקום ${esc(CASE.before[0])}</h2>
+    <p>${esc(CASE.pain)}</p></div>
+    <div class="case-grid"><div class="case-num"><span class="label">לפני</span><span class="num">${esc(CASE.before[0])}</span><span>${esc(CASE.before[1])}</span></div>
+    <div class="case-num after"><span class="label">אחרי</span><span class="num">${esc(CASE.after[0])}</span><span>${esc(CASE.after[1])}</span></div>
+    ${CASE.quote ? `<blockquote class="quote">${esc(CASE.quote)}<cite>${esc(CASE.who)}</cite></blockquote>` : ''}</div>
+    ${t ? `<a class="link" href="${esc(t.url || '#tools')}" target="_blank" rel="noopener">הכלי: ${esc(t.name)}</a>` : ''}`;
+  document.getElementById('method').before(el);
+}
 
 /* ===== עזרים ===== */
 const $ = (s) => document.querySelector(s);
@@ -82,8 +112,8 @@ function card(t) {
     ? `<img src="${esc(t.cover)}" alt="" loading="lazy" onerror="this.remove()">`
     : `<span class="ph"><svg viewBox="0 0 48 48">${a.icon}</svg></span>`;
   const coverWrap = t.url ? `<a class="tool-cover" href="${esc(t.url)}" target="_blank" rel="noopener">` : `<div class="tool-cover">`;
-  return `<article class="tool">
-    ${coverWrap}${cover}<h3>${esc(t.name)}</h3>${t.url ? '</a>' : '</div>'}
+  return `<article class="tool${t.featured ? ' featured' : ''}">
+    ${coverWrap}${cover}${t.featured ? '<span class="flag">כלי דגל</span>' : ''}<h3>${esc(t.name)}</h3>${t.url ? '</a>' : '</div>'}
     <div class="tool-body">
       <span class="tool-type"><svg viewBox="0 0 48 48" aria-hidden="true">${a.icon}</svg>${a.label} · ${t.contexts.map((c) => AUD[c].short).join(', ')}</span>
       ${t.pain ? `<p class="pain">${rich(t.pain)}</p>` : ''}
@@ -119,7 +149,7 @@ function render() {
 
   const parts = [state.aud !== 'all' && AUD[state.aud].label, state.act !== 'all' && ACT[state.act].label, state.q && `"${esc(state.q)}"`].filter(Boolean);
   $('#status').innerHTML = `מוצגים <b>${Math.min(state.shown, list.length)}</b> מתוך <b>${list.length}</b> כלים`
-    + (parts.length ? ` · נבחר: <b>${parts.join(' · ')}</b> <button class="clear" id="clearAll">ניקוי הבחירה</button>` : ' · ממוינים לפי עדכון אחרון');
+    + (parts.length ? ` · נבחר: <b>${parts.join(' · ')}</b> <button class="clear" id="clearAll">ניקוי הבחירה</button>` : ' · כלי הדגל ראשונים, ואחריהם לפי עדכון אחרון');
 }
 
 function setState(patch, scroll) {
@@ -251,6 +281,8 @@ links.forEach((a) => { const s = document.querySelector(a.getAttribute('href'));
 $('#year').textContent = new Date().getFullYear();
 
 load().then(({ rows, live }) => {
-  TOOLS = rows.filter((r) => r.id !== 'app-atarsheli-gh').map(toTool).sort((a, b) => (!!b.url - !!a.url) || b.activity - a.activity);
+  TOOLS = rows.filter((r) => r.id !== 'app-atarsheli-gh').map(toTool).map((t) => ({ ...t, featured: FEATURED.indexOf(t.id) })).map((t) => ({ ...t, rank: t.featured, featured: t.featured >= 0 }))
+    .sort((a, b) => (b.featured - a.featured) || (a.featured && a.rank - b.rank) || (!!b.url - !!a.url) || b.activity - a.activity);
   build(live);
+  renderCase();
 }).catch(() => { $('#status').textContent = 'לא ניתן לטעון את הכלים כרגע. אפשר לראות אותם באפליקציית האפליקציות.'; });

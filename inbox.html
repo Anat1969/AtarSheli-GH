@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>A&amp;I: פניות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600&family=Chivo:wght@300&family=IBM+Plex+Sans+Hebrew:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bordeaux:#7A1E2C;--g900:#2E2E2B;--g700:#5B5B56;--g500:#8D8D87;--g300:#D3D3CE;--g100:#F3F3F1;--shadow:0 1px 2px rgba(20,20,19,.06),0 6px 18px rgba(20,20,19,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Assistant,sans-serif;font-weight:300;color:var(--g900);background:var(--g100);font-size:17px;line-height:1.55}
+.bar{position:sticky;top:0;z-index:5;height:64px;display:flex;align-items:center;gap:24px;padding:0 clamp(16px,4vw,56px);background:#fff;box-shadow:0 1px 0 var(--g300)}
+.logo{font-family:"IBM Plex Sans Hebrew";font-weight:300;font-size:26px;direction:ltr}.logo i{font-style:normal;color:var(--bordeaux)}
+.bar h1{font-family:"IBM Plex Sans Hebrew";font-weight:300;font-size:20px}
+.bar a{margin-inline-start:auto;font-family:"IBM Plex Sans Hebrew";font-size:14px;color:var(--g700);text-decoration:none}
+main{padding:clamp(20px,3vw,40px) clamp(16px,4vw,56px);max-width:1400px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;margin-bottom:24px}
+.nums{display:flex;gap:32px}
+.nums div{display:flex;flex-direction:column;border-top:2px solid var(--g900);padding-top:8px;min-width:96px}
+.nums .n{font-family:Chivo;font-weight:300;font-size:40px;line-height:1}
+.nums .n.hot{color:var(--bordeaux)}
+.nums span{font-size:14px;color:var(--g700)}
+.filters{display:flex;gap:6px;margin-inline-start:auto}
+.f{height:40px;min-width:96px;padding:0 14px;border:0;border-radius:2px;background:#fff;color:var(--g700);font-family:"IBM Plex Sans Hebrew";font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+.f[aria-pressed="true"]{background:var(--g900);color:#fff}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.lead{background:#fff;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;border-inline-start:3px solid var(--bordeaux)}
+.lead.done{border-inline-start-color:var(--g300);opacity:.7}
+.lead.news{border-inline-start-color:var(--g700)}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--g500);font-family:"IBM Plex Sans Hebrew"}
+.pain{font-size:17px;white-space:pre-wrap}
+.who{font-size:15px;color:var(--g700)}
+.who b{color:var(--g900);font-weight:600}
+.tool{font-size:14px;color:var(--bordeaux)}
+.acts{display:flex;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--g100)}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 14px;border:0;border-radius:2px;font-family:"IBM Plex Sans Hebrew";font-size:14px;cursor:pointer;text-decoration:none;box-shadow:var(--shadow)}
+.btn.p{background:var(--bordeaux);color:#fff}.btn.q{background:#fff;color:var(--g900)}
+.empty,.locked{background:#fff;padding:40px;text-align:center;color:var(--g700);box-shadow:var(--shadow)}
+.locked input{display:block;width:100%;max-width:420px;margin:16px auto;height:48px;padding:0 14px;border:0;background:var(--g100);font-size:16px;font-family:inherit}
+@media (max-width:700px){.list{grid-template-columns:1fr}.filters{margin-inline-start:0}}
+</style>
+</head>
+<body>
+<header class="bar"><span class="logo">A<i>&amp;</i>I</span><h1>פניות מהאתר</h1><a href="/">לאתר</a></header>
+<main id="app"><p class="empty">טוען...</p></main>
+<script>
+const SB='https://ktqmwpbzcnzkhjskqisy.supabase.co/rest/v1/rpc/', KEY='sb_publishable_IkreG7naPa1h-d4kGp1gpA_sLU4tg5q';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rpc=async(fn,body)=>(await fetch(SB+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+// המפתח מגיע בקישור (#k=...), נשמר במכשיר, ונמחק מהכתובת
+const m=location.hash.match(/k=([^&]+)/);
+if(m){localStorage.setItem('atar-inbox',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname);}
+let k=localStorage.getItem('atar-inbox')||'', leads=[], view='open', names={};
+const fmt=d=>new Date(d).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+
+async function toolNames(){
+  const ids=[...new Set(leads.map(l=>l.tool_ref).filter(Boolean))]; if(!ids.length) return;
+  const r=await fetch(`https://ktqmwpbzcnzkhjskqisy.supabase.co/rest/v1/aoa_apps?select=id,data->>title&id=in.(${ids.map(encodeURIComponent).join(',')})`,{headers:{apikey:KEY}});
+  (await r.json()).forEach(a=>names[a.id]=a.title);
+}
+function render(){
+  const open=leads.filter(l=>!l.handled_at), week=Date.now()-7*864e5;
+  const shown=leads.filter(l=>view==='all'||(view==='open'?!l.handled_at:view==='news'?l.kind==='news':!!l.handled_at));
+  document.getElementById('app').innerHTML=`
+  <div class="head">
+    <div class="nums"><div><span class="n hot">${open.length}</span><span>פתוחות</span></div>
+      <div><span class="n">${leads.filter(l=>new Date(l.created_at)>week).length}</span><span>בשבוע האחרון</span></div>
+      <div><span class="n">${leads.filter(l=>l.kind==='news').length}</span><span>נרשמו לעדכון</span></div></div>
+    <div class="filters">${[['open','פתוחות'],['done','טופלו'],['news','הרשמות'],['all','הכול']].map(([v,l])=>`<button class="f" data-v="${v}" aria-pressed="${view===v}">${l}</button>`).join('')}</div>
+  </div>
+  <div class="list">${shown.length?shown.map(l=>`
+    <article class="lead ${l.handled_at?'done':''} ${l.kind==='news'?'news':''}">
+      <div class="meta"><span>${l.kind==='news'?'הרשמה לכלי החודשי':'פנייה'}${l.audience?' · '+esc(l.audience):''}</span><span>${fmt(l.created_at)}</span></div>
+      ${l.pain?`<p class="pain">${esc(l.pain)}</p>`:''}
+      ${l.tool_ref?`<p class="tool">בהמשך לכלי: ${esc(names[l.tool_ref]||l.tool_ref)}</p>`:''}
+      <p class="who">${l.name?`<b>${esc(l.name)}</b> · `:''}${esc(l.email)}</p>
+      <div class="acts">
+        <a class="btn p" href="mailto:${esc(l.email)}?subject=${encodeURIComponent('A&I: לגבי הפנייה שלך')}">לענות במייל</a>
+        <button class="btn q" data-id="${l.id}" data-h="${!l.handled_at}">${l.handled_at?'להחזיר לפתוחות':'סימון כטופלה'}</button>
+      </div>
+    </article>`).join(''):`<p class="empty">אין פניות בתצוגה הזו.</p>`}</div>`;
+}
+async function load(){
+  const r=await rpc('atar_inbox',{k});
+  if(!r.ok){document.getElementById('app').innerHTML=`<div class="locked"><p>הדף פרטי. פותחים אותו מהקישור האישי, או מדביקים כאן את המפתח.</p><input id="key" placeholder="מפתח" aria-label="מפתח"><button class="btn p" id="go">כניסה</button></div>`;return;}
+  leads=r.leads; await toolNames(); render();
+}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='go'){k=document.getElementById('key').value.trim();localStorage.setItem('atar-inbox',k);return load();}
+  const f=e.target.closest('.f'); if(f){view=f.dataset.v;return render();}
+  const b=e.target.closest('[data-id]');
+  if(b){b.disabled=true;await rpc('atar_mark',{k,lead_id:+b.dataset.id,handled:b.dataset.h==='true'});load();}
+});
+load(); setInterval(load,60000);
+</script>
+</body>
+</html>
