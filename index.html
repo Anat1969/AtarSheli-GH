@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A&amp;I: כלי AI לאדריכלות ולתכנון ערים</title>
+<meta name="description" content="אד' ענת דוד-שטיבלמן בונה כלים שותפים מבוססי AI למשרדי אדריכלים, לסטודיו ולעירייה: הכאב התכנוני הופך לכלי חי.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600&family=Chivo:wght@300;400&family=Frank+Ruhl+Libre:wght@300;400&family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== אסימוני עיצוב: בורדו, לבן, שחור וחמישה אפורים ===== */
+:root{
+  --bordeaux:#7A1E2C;      /* פעולה, פתרון, המילה המודגשת. צבע אחד עם תפקיד */
+  --bordeaux-deep:#5C1521; /* ריחוף ולחיצה על בורדו */
+  --marker:rgba(122,30,44,.10); /* מרקר: בורדו שקוף על טקסט */
+  --black:#141413;         /* פס כהה ותחתית */
+  --g900:#2E2E2B;          /* דיו: כותרות וגוף */
+  --g700:#5B5B56;          /* טקסט משני, הכאב */
+  --g500:#8D8D87;          /* תוויות, נתון משני */
+  --g300:#D3D3CE;          /* קווים דקים */
+  --g100:#F3F3F1;          /* רקע פסים וכרטיסים */
+  --white:#FFFFFF;
+  --f-head:"IBM Plex Sans Hebrew",system-ui,sans-serif;
+  --f-body:"Assistant",system-ui,sans-serif;
+  --f-num:"Chivo",system-ui,sans-serif;
+  --f-quote:"Frank Ruhl Libre",serif;
+  /* סולם φ, שגדל עם המסך */
+  --t1:clamp(36px,3.4vw + 8px,72px);
+  --t2:clamp(28px,2.1vw + 6px,46px);
+  --t3:clamp(20px,1.1vw + 6px,28px);
+  --t4:clamp(17px,.5vw + 10px,20px);
+  --t5:clamp(14px,.3vw + 9px,16px);
+  --shadow:0 1px 2px rgba(20,20,19,.06),0 6px 18px rgba(20,20,19,.08);
+  --shadow-up:0 2px 4px rgba(20,20,19,.08),0 12px 28px rgba(20,20,19,.12);
+  --pad:clamp(20px,4vw,72px);
+  --bar:64px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:var(--bar)}
+body{font-family:var(--f-body);font-weight:300;color:var(--g900);background:var(--white);font-size:var(--t4);line-height:1.6;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-head);font-weight:300;line-height:1.15;letter-spacing:-.01em}
+b,strong{font-weight:600}
+a{color:inherit;text-decoration:none}
+img,svg{display:block}
+.wrap{width:100%;padding-inline:var(--pad)}
+.num{font-family:var(--f-num);font-weight:300}
+.mark{background:linear-gradient(transparent 55%,var(--marker) 55%)}
+.accent{color:var(--bordeaux)}
+.label{font-family:var(--f-head);font-weight:500;font-size:var(--t5);color:var(--g500);letter-spacing:.04em}
+
+/* ===== כפתורים: מרובעים, בלי מסגרת, רקע וצל ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:196px;height:52px;padding:0 28px;border:0;border-radius:2px;font-family:var(--f-head);font-weight:500;font-size:var(--t5);cursor:pointer;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,background .18s}
+.btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-up)}
+.btn:active{transform:translateY(0);box-shadow:var(--shadow)}
+.btn-primary{background:var(--bordeaux);color:var(--white)}
+.btn-primary:hover{background:var(--bordeaux-deep)}
+.btn-quiet{background:var(--white);color:var(--g900)}
+.btn-dark{background:var(--g900);color:var(--white)}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5}
+
+/* ===== סרגל עליון קבוע ===== */
+.bar{position:fixed;inset:0 0 auto 0;height:var(--bar);z-index:20;display:flex;align-items:center;gap:32px;padding-inline:var(--pad);background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--g300)}
+.logo{display:flex;align-items:center;gap:12px;border:0;background:none;cursor:pointer;color:var(--g900)}
+.logo-mark{font-family:var(--f-head);font-weight:300;font-size:28px;letter-spacing:-.02em;line-height:1;direction:ltr}
+.logo-mark i{font-style:normal;color:var(--bordeaux);font-weight:400}
+.logo-name{font-family:var(--f-head);font-size:13px;font-weight:400;color:var(--g700);line-height:1.25;border-inline-start:1px solid var(--g300);padding-inline-start:12px}
+.nav{display:flex;gap:28px;margin-inline-start:auto;font-family:var(--f-head);font-size:15px;font-weight:400;color:var(--g700)}
+.nav a{position:relative;padding:6px 0}
+.nav a::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:var(--bordeaux);transform:scaleX(0);transition:transform .2s}
+.nav a:hover,.nav a.on{color:var(--g900)}
+.nav a:hover::after,.nav a.on::after{transform:scaleX(1)}
+.bar .btn{height:40px;min-width:0;padding:0 20px}
+@media (max-width:900px){.nav{display:none}.logo-name{display:none}.bar .btn{margin-inline-start:auto}}
+
+/* ===== 1. פתיחה: טענה, ציור שנבנה, שתי פעולות ===== */
+.hero{min-height:88svh;padding-top:var(--bar);display:grid;grid-template-columns:1.618fr 1fr;align-items:center;gap:clamp(24px,4vw,80px);background:linear-gradient(180deg,var(--white) 0%,var(--white) 78%,var(--g100) 100%)}
+.hero-text{padding-block:48px}
+.hero .label{margin-bottom:20px;display:block}
+.hero h1{font-size:var(--t1);max-width:13em}
+.hero h1 .accent{font-weight:400}
+.hero p{font-size:var(--t3);font-weight:300;color:var(--g700);max-width:30em;margin-top:24px;line-height:1.5}
+.hero p b{color:var(--g900);font-weight:500}
+.cta-row{display:flex;flex-wrap:wrap;gap:16px;margin-top:40px}
+.hero-art{align-self:stretch;display:flex;align-items:center;justify-content:center;padding-block:32px}
+.hero-art svg{width:100%;height:auto;max-height:76vh;direction:ltr}
+.draw{stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600);animation:draw 2.4s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fadein{opacity:0;animation:fade 1s ease forwards}
+@keyframes fade{to{opacity:1}}
+.art-cap{font-family:var(--f-head);font-size:12px;fill:var(--g500)}
+@media (max-width:900px){.hero{grid-template-columns:1fr;min-height:auto}.hero-art{order:-1;padding:24px 0 0}.hero-art svg{max-height:38vh}}
+
+/* ===== כותרת פרק: מספר, תווית, משפט ===== */
+.sec{padding-block:clamp(64px,8vw,128px)}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:baseline;margin-bottom:clamp(32px,4vw,56px);max-width:1100px}
+.sec-head .n{font-family:var(--f-num);font-size:var(--t5);color:var(--bordeaux);grid-row:span 2}
+.sec-head h2{font-size:var(--t2)}
+.sec-head p{grid-column:2;color:var(--g700);font-size:var(--t4);max-width:40em}
+
+/* ===== 2. שני מסלולים: כרטיסי דגל ===== */
+.offers{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.offer{background:var(--g100);display:grid;grid-template-columns:1fr 1.618fr;min-height:300px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s}
+.offer:hover{box-shadow:var(--shadow-up);transform:translateY(-3px)}
+.offer-art{background:var(--white);display:flex;align-items:center;justify-content:center;padding:24px}
+.offer-art svg{width:100%;max-width:200px;height:auto}
+.offer-body{padding:clamp(24px,2.5vw,40px);display:flex;flex-direction:column;gap:12px}
+.offer h3{font-size:var(--t3);font-weight:400}
+.offer p{color:var(--g700)}
+.offer .meta{display:flex;gap:24px;margin-top:auto;padding-top:16px;border-top:1px solid var(--g300)}
+.offer .meta div{display:flex;flex-direction:column}
+.offer .meta .num{font-size:var(--t3);color:var(--g900)}
+.offer .meta span{font-size:13px;color:var(--g500)}
+.link{font-family:var(--f-head);font-weight:500;font-size:var(--t5);color:var(--bordeaux);display:inline-flex;gap:8px;align-items:center}
+.link::after{content:"←";transition:transform .2s}
+.link:hover::after{transform:translateX(-4px)}
+@media (max-width:1100px){.offers{grid-template-columns:1fr}}
+@media (max-width:640px){.offer{grid-template-columns:1fr}.offer-art{padding:24px 24px 0}}
+
+/* ===== 3. מכאב לכלי: בורר קהל וכרטיסי כלים ===== */
+.finder{background:var(--g100)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{display:inline-flex;align-items:center;gap:10px;min-width:180px;height:48px;padding:0 20px;border:0;border-radius:2px;background:var(--white);color:var(--g700);font-family:var(--f-head);font-size:15px;font-weight:400;cursor:pointer;box-shadow:var(--shadow);transition:all .18s}
+.tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4}
+.tab:hover{color:var(--g900);transform:translateY(-1px)}
+.tab[aria-pressed="true"]{background:var(--g900);color:var(--white)}
+.tab.all{min-width:96px;background:transparent;box-shadow:inset 0 0 0 1px var(--g300)}
+.tab.all[aria-pressed="true"]{background:var(--g900);box-shadow:var(--shadow)}
+.finder-status{font-size:14px;color:var(--g500);margin-bottom:24px}
+.finder-status b{color:var(--g900);font-weight:600}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1100px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.tools{grid-template-columns:minmax(0,1fr)}}
+.tool{background:var(--white);padding:24px;display:grid;grid-template-rows:auto auto 1fr auto;gap:12px;box-shadow:var(--shadow);transition:opacity .3s,transform .3s,box-shadow .2s;position:relative}
+.tool:hover{box-shadow:var(--shadow-up)}
+.tool.dim{opacity:.28;transform:scale(.985)}
+.tool-top{display:flex;justify-content:space-between;align-items:center}
+.tool-top svg{width:32px;height:32px;stroke:var(--g900);fill:none;stroke-width:1.2}
+.tool-type{font-size:12px;color:var(--g500);font-family:var(--f-head)}
+.pain{font-size:15px;color:var(--g700);line-height:1.5;padding-inline-start:12px;border-inline-start:2px solid var(--g300)}
+.pain::before{content:"הכאב: ";font-weight:600;color:var(--g500)}
+.tool h3{font-size:var(--t4);font-weight:500;line-height:1.3}
+.tool .does{font-size:15px;color:var(--g900)}
+.tool .does::before{content:"הכלי: ";font-weight:600;color:var(--bordeaux)}
+.tool-foot{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--g100);font-size:13px;color:var(--g500)}
+.aud{display:flex;gap:6px}
+.aud i{font-style:normal;padding:2px 8px;background:var(--g100);border-radius:2px}
+
+/* ===== 4. סוגי כלים: גריד אייקונים ===== */
+.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--g300);box-shadow:0 0 0 1px var(--g300)}
+.kind{background:var(--white);padding:clamp(20px,2vw,32px);display:flex;flex-direction:column;gap:12px;transition:background .2s}
+.kind:hover{background:var(--g100)}
+.kind svg{width:44px;height:44px;stroke:var(--g900);fill:none;stroke-width:1.1}
+.kind svg .hl{stroke:var(--bordeaux)}
+.kind h3{font-size:var(--t4);font-weight:500}
+.kind p{font-size:15px;color:var(--g700);line-height:1.5}
+@media (max-width:1000px){.kinds{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== 5. למי: פס שחור ===== */
+.who{background:var(--black);color:var(--white)}
+.who .sec-head h2{color:var(--white)}
+.who .sec-head p{color:var(--g300)}
+.who-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,56px)}
+.who-item{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:start;padding-top:24px;border-top:1px solid #3a3a37}
+.who-item svg{width:48px;height:48px;stroke:var(--white);fill:none;stroke-width:1.1;grid-row:span 3}
+.who-item svg .hl{stroke:#C0606F}
+.who-item h3{font-size:var(--t3);font-weight:300}
+.who-item p{color:var(--g300);font-size:16px}
+.who-item ul{list-style:none;font-size:15px;color:var(--g500);display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.who-item li::before{content:"— ";color:#C0606F}
+@media (max-width:900px){.who-grid{grid-template-columns:1fr}}
+
+/* ===== 6. מספרים וציטוט ===== */
+.proof{display:grid;grid-template-columns:1fr 1.618fr;gap:clamp(32px,5vw,96px);align-items:center}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.numbers div{display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--g900);padding-top:16px}
+.numbers .num{font-size:clamp(40px,4vw,72px);line-height:1;color:var(--g900)}
+.numbers span{font-size:14px;color:var(--g700)}
+.quote{font-family:var(--f-quote);font-weight:300;font-size:clamp(26px,2.4vw,44px);line-height:1.35;color:var(--g900);position:relative;padding-inline-start:clamp(32px,3vw,56px)}
+.quote::before{content:"״";position:absolute;inset-inline-start:0;top:-.15em;font-size:2.2em;color:var(--bordeaux);line-height:1}
+.quote cite{display:block;margin-top:20px;font-family:var(--f-head);font-style:normal;font-size:var(--t5);color:var(--g500)}
+@media (max-width:1000px){.proof{grid-template-columns:1fr}}
+
+/* ===== 7. השיטה: ציר אנכי עם צמתים ===== */
+.method{background:var(--g100)}
+.timeline{position:relative;max-width:1100px;margin-inline:auto}
+.timeline::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:50%;width:2px;background:var(--g300);transform:translateX(50%)}
+.timeline .progress{position:absolute;top:0;inset-inline-start:50%;width:2px;background:var(--bordeaux);transform:translateX(50%);height:0;transition:height .2s linear}
+.step{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:96px;padding-block:28px}
+.step-card{background:var(--white);padding:28px;box-shadow:var(--shadow);opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+.step.in .step-card{opacity:1;transform:none}
+.step:nth-child(odd) .step-card{grid-column:2}
+.node{position:absolute;inset-inline-start:50%;top:50%;width:40px;height:40px;transform:translate(50%,-50%);border-radius:50%;background:var(--white);box-shadow:0 0 0 2px var(--g300);display:flex;align-items:center;justify-content:center;font-family:var(--f-num);font-size:15px;color:var(--g700);transition:all .3s;z-index:1}
+.step.in .node{background:var(--g900);color:var(--white);box-shadow:0 0 0 4px var(--g100)}
+.step.key.in .node{background:var(--bordeaux)}
+.step-card .label{display:block;margin-bottom:8px}
+.step-card h3{font-size:var(--t3);font-weight:400;margin-bottom:8px}
+.step-card p{color:var(--g700);font-size:16px}
+.step-card .out{margin-top:16px;font-size:14px;color:var(--g900);font-family:var(--f-head)}
+.step-card .out::before{content:"התוצר: ";color:var(--bordeaux);font-weight:500}
+@media (max-width:800px){.timeline::before,.timeline .progress{inset-inline-start:20px}.step{grid-template-columns:1fr;gap:0;padding-inline-start:56px}.step:nth-child(odd) .step-card{grid-column:1}.node{inset-inline-start:20px;top:44px}}
+
+/* ===== 8. ידע: שלושה כרטיסים ===== */
+.posts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.post{display:flex;flex-direction:column;background:var(--white);box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s}
+.post:hover{box-shadow:var(--shadow-up);transform:translateY(-3px)}
+.post-art{aspect-ratio:16/9;background:var(--g100);display:flex;align-items:center;justify-content:center}
+.post-art svg{width:60%;height:auto}
+.post-body{padding:24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.post h3{font-size:var(--t4);font-weight:500;line-height:1.35}
+.post p{font-size:15px;color:var(--g700)}
+.post .label{margin-top:auto}
+@media (max-width:1000px){.posts{grid-template-columns:1fr}}
+
+/* ===== 9. קריאה לפעולה כפולה ===== */
+.cta{background:linear-gradient(180deg,var(--white) 50%,var(--black) 50%);padding-block:clamp(32px,4vw,64px) 0}
+.cta-split{display:grid;grid-template-columns:1.618fr 1fr;box-shadow:var(--shadow-up)}
+.cta-main{background:var(--bordeaux);color:var(--white);padding:clamp(32px,4vw,64px);display:flex;flex-direction:column;gap:16px}
+.cta-main h2{font-size:var(--t2)}
+.cta-main p{color:#EAD3D7;max-width:32em}
+.cta-main .btn-quiet{color:var(--bordeaux);align-self:flex-start;margin-top:8px}
+.cta-side{background:var(--white);padding:clamp(32px,4vw,64px);display:flex;flex-direction:column;gap:12px}
+.cta-side h3{font-size:var(--t3);font-weight:400}
+.cta-side p{color:var(--g700);font-size:16px}
+.field{display:flex;gap:8px;margin-top:8px}
+.field input{flex:1;min-width:0;height:52px;padding:0 16px;border:0;border-radius:2px;background:var(--g100);font-family:var(--f-body);font-size:16px;color:var(--g900);box-shadow:inset 0 -1px 0 var(--g300)}
+.field input:focus{outline:2px solid var(--g900);outline-offset:0}
+.field .btn{min-width:120px}
+.sent{font-size:14px;color:var(--g700);min-height:1.4em}
+@media (max-width:900px){.cta-split{grid-template-columns:minmax(0,1fr)}.field{flex-wrap:wrap}.field .btn{flex:1}}
+
+/* ===== 10. תחתית ===== */
+footer{background:var(--black);color:var(--g300);padding-block:clamp(48px,6vw,96px) 32px}
+.foot{display:grid;grid-template-columns:1.618fr 1fr 1fr 1fr;gap:40px}
+.foot .logo{color:var(--white)}
+.foot .logo-name{color:var(--g500);border-color:#3a3a37}
+.foot p{font-size:15px;color:var(--g500);margin-top:16px;max-width:26em}
+.foot h4{font-family:var(--f-head);font-weight:500;font-size:14px;color:var(--white);margin-bottom:12px}
+.foot ul{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.foot a:hover{color:var(--white)}
+.legal{margin-top:48px;padding-top:24px;border-top:1px solid #3a3a37;font-size:13px;color:var(--g500);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:900px){.foot{grid-template-columns:1fr 1fr}}
+
+/* כניסה רכה בגלילה */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal,.step-card{opacity:1;transform:none}.draw{stroke-dashoffset:0}.fadein{opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- סרגל עליון קבוע -->
+<header class="bar">
+  <a class="logo" href="#top" aria-label="A&amp;I, חזרה לראש הדף">
+    <span class="logo-mark">A<i>&amp;</i>I</span>
+    <span class="logo-name">אד' ענת<br>דוד-שטיבלמן</span>
+  </a>
+  <nav class="nav" aria-label="ניווט ראשי">
+    <a href="#tools">מכאב לכלי</a>
+    <a href="#kinds">סוגי כלים</a>
+    <a href="#who">למי</a>
+    <a href="#method">השיטה</a>
+    <a href="#knowledge">ידע</a>
+  </nav>
+  <a class="btn btn-primary" href="#contact">שיחת אבחון</a>
+</header>
+
+<main id="top">
+
+<!-- 1. פתיחה -->
+<section class="hero wrap">
+  <div class="hero-text">
+    <span class="label">כלי AI לאדריכלות ולתכנון ערים</span>
+    <h1>הכאב התכנוני שלכם<br>הוא <span class="accent mark">כלי</span> שעוד לא נבנה</h1>
+    <p>אני בונה <b>כלים שותפים</b> למשרד, לסטודיו ולעירייה: <b>החוק בתלת־ממד</b>, מחשבונים, פרוגרמות ובדיקת תוכניות בינוי. מהבעיה שחוזרת אצלכם כל שבוע, לכלי חי שעובד בדפדפן.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#contact">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>ספרו לי על הכאב</a>
+      <a class="btn btn-quiet" href="#tools">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>לראות כלים מהמאגר</a>
+    </div>
+  </div>
+
+  <!-- ציור שנבנה: מגרש, קווי בניין ונפח מותר. הבורדו הוא הפתרון -->
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 520 560" fill="none">
+      <g stroke="#D3D3CE" stroke-width="1">
+        <path class="draw" style="--len:2400;animation-delay:.0s" d="M40 40H480M40 100H480M40 160H480M40 220H480M40 280H480M40 340H480M40 400H480M40 460H480M40 520H480"/>
+        <path class="draw" style="--len:2400;animation-delay:.2s" d="M40 40V520M100 40V520M160 40V520M220 40V520M280 40V520M340 40V520M400 40V520M460 40V520"/>
+      </g>
+      <!-- מגרש -->
+      <path class="draw" style="--len:1400;animation-delay:.6s" d="M80 430L260 520L460 420L280 330Z" stroke="#5B5B56" stroke-width="1.4"/>
+      <!-- קו בניין, מקווקו -->
+      <path class="fadein" style="animation-delay:1.4s" d="M120 425L260 495L420 415L280 350Z" stroke="#8D8D87" stroke-width="1" stroke-dasharray="5 5"/>
+      <!-- בניין קיים, אפור -->
+      <g class="draw" style="--len:1600;animation-delay:1.2s" stroke="#2E2E2B" stroke-width="1.3">
+        <path d="M150 420L230 460L300 425L220 385Z"/>
+        <path d="M150 420V300L220 265V385M230 460V340L300 305V425M150 300L230 340L300 305L220 265Z"/>
+      </g>
+      <!-- נפח מותר לפי התקנון, בורדו -->
+      <g class="draw" style="--len:2000;animation-delay:2s" stroke="#7A1E2C" stroke-width="1.6">
+        <path d="M150 300L230 340L300 305L220 265Z"/>
+        <path d="M150 300V160L220 125V265M230 340V200L300 165V305M150 160L230 200L300 165L220 125Z"/>
+      </g>
+      <path class="fadein" style="animation-delay:3.4s" d="M150 160L230 200L300 165L220 125Z" fill="rgba(122,30,44,.08)"/>
+      <!-- קו מידה -->
+      <g class="fadein" style="animation-delay:3.2s">
+        <path d="M330 305V165M322 305H338M322 165H338" stroke="#7A1E2C" stroke-width="1"/>
+        <text x="344" y="240" class="art-cap" style="fill:#7A1E2C">תוספת 4 קומות</text>
+        <text x="344" y="258" class="art-cap">לפי התקנון</text>
+      </g>
+      <text class="fadein art-cap" style="animation-delay:3.6s" x="40" y="552">שרטוט: מגרש, קו בניין, בנוי קיים ונפח מותר</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 2. שני מסלולים -->
+<section class="sec wrap reveal" id="offers">
+  <div class="sec-head">
+    <span class="n">01</span>
+    <h2>שתי דרכים <span class="mark">להתחיל</span></h2>
+    <p>כלי מוכן שמותאם אליכם, או כלי חדש שנבנה סביב הכאב המדויק שלכם.</p>
+  </div>
+  <div class="offers">
+    <article class="offer">
+      <div class="offer-art" aria-hidden="true">
+        <svg viewBox="0 0 160 120" fill="none" stroke-width="1.2">
+          <rect x="10" y="10" width="40" height="40" stroke="#2E2E2B"/><rect x="60" y="10" width="40" height="40" stroke="#2E2E2B"/><rect x="110" y="10" width="40" height="40" stroke="#7A1E2C" fill="rgba(122,30,44,.08)"/>
+          <rect x="10" y="60" width="40" height="40" stroke="#D3D3CE"/><rect x="60" y="60" width="40" height="40" stroke="#D3D3CE"/><rect x="110" y="60" width="40" height="40" stroke="#D3D3CE"/>
+          <path d="M120 30l8 8 14-16" stroke="#7A1E2C"/>
+        </svg>
+      </div>
+      <div class="offer-body">
+        <span class="label">מסלול מהיר</span>
+        <h3>כלי מהמאגר, מותאם לכם</h3>
+        <p>בוחרים כלי קיים, מזינים את הנתונים, התקנון והמונחים שלכם, ומקבלים <b>כתובת חיה</b> לצוות.</p>
+        <div class="meta"><div><span class="num">ימים</span><span>זמן עד כלי עובד</span></div><div><span class="num">0</span><span>התקנות במחשב</span></div></div>
+        <a class="link" href="#tools">לבחור כלי</a>
+      </div>
+    </article>
+    <article class="offer">
+      <div class="offer-art" aria-hidden="true">
+        <svg viewBox="0 0 160 120" fill="none" stroke-width="1.2">
+          <circle cx="30" cy="60" r="18" stroke="#8D8D87"/><path d="M22 60h16M30 52v16" stroke="#8D8D87"/>
+          <path d="M52 60h24" stroke="#D3D3CE" stroke-dasharray="3 3"/>
+          <path d="M80 40l20 20-20 20-20-20z" stroke="#2E2E2B"/>
+          <path d="M104 60h18" stroke="#D3D3CE" stroke-dasharray="3 3"/>
+          <rect x="124" y="42" width="30" height="36" stroke="#7A1E2C" fill="rgba(122,30,44,.08)"/><path d="M130 52h18M130 60h18M130 68h10" stroke="#7A1E2C"/>
+        </svg>
+      </div>
+      <div class="offer-body">
+        <span class="label">מסלול עומק</span>
+        <h3>כלי חדש סביב הכאב שלכם</h3>
+        <p>מנסחים מחדש את הבעיה, בוחנים <b>שלוש גרסאות</b>, ובונים כלי אחד שמשנה את שגרת העבודה.</p>
+        <div class="meta"><div><span class="num">3</span><span>גרסאות לפני בנייה</span></div><div><span class="num">1</span><span>כלי שעובד</span></div></div>
+        <a class="link" href="#method">לראות את השיטה</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- 3. מכאב לכלי -->
+<section class="sec finder" id="tools">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="n">02</span>
+      <h2>בחרו מי אתם, <span class="mark">וראו את הכאב שלכם</span></h2>
+      <p>כל כרטיס מתחיל בבעיה שחוזרת, ונגמר בכלי שפותר אותה.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="סינון לפי קהל">
+      <button class="tab all" data-aud="all" aria-pressed="true">הכול</button>
+      <button class="tab" data-aud="office" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17M14 9h6v12M7 8h4M7 12h4M7 16h4M3 21h18"/></svg>משרד אדריכלים</button>
+      <button class="tab" data-aud="studio" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20l9-15 9 15zM8 20l4-7 4 7"/></svg>סטודיו והוראה</button>
+      <button class="tab" data-aud="city" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>עירייה וועדה</button>
+    </div>
+    <p class="finder-status" id="status" aria-live="polite"></p>
+    <div class="tools" id="toolGrid"></div>
+  </div>
+</section>
+
+<!-- 4. סוגי כלים -->
+<section class="sec wrap reveal" id="kinds">
+  <div class="sec-head">
+    <span class="n">03</span>
+    <h2>שמונה סוגי כלים, <span class="mark">שפה אחת</span></h2>
+    <p>כל כלי נבנה מאותם עקרונות: מסר לפני נתון, מסך אחד, וקישור שעובד גם בנייד.</p>
+  </div>
+  <div class="kinds">
+    <div class="kind"><svg viewBox="0 0 48 48"><path d="M8 34l16 8 16-8V18L24 10 8 18z"/><path class="hl" d="M8 18l16 8 16-8M24 26v16"/></svg><h3>החוק בתלת־ממד</h3><p>תקנון ותב"ע הופכים לנפח שרואים ומסובבים.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36"/><rect class="hl" x="14" y="10" width="20" height="8"/><path d="M15 25h4M22 25h4M29 25h4M15 31h4M22 31h4M29 31h4M15 37h4M22 37h4M29 37h4"/></svg><h3>מחשבונים</h3><p>זכויות, שטחים, חניה ותמהיל, עם כל צעד חישוב גלוי.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><rect x="6" y="8" width="16" height="14"/><rect class="hl" x="26" y="8" width="16" height="22"/><rect x="6" y="26" width="16" height="14"/><rect x="26" y="34" width="16" height="6"/></svg><h3>פרוגרמות</h3><p>תוכנית צרכים למבנה ציבור, מהתקן ועד טבלת שטחים.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><path d="M10 6h20l8 8v28H10z"/><path d="M30 6v8h8"/><path class="hl" d="M16 26l5 5 10-11"/></svg><h3>בדיקת תוכניות בינוי</h3><p>בדיקה אוטומטית מול הוראות, עם "איך נבדק" לכל סעיף.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><path d="M6 40h36"/><path d="M10 40V28M18 40V18M26 40V24M34 40V12"/><path class="hl" d="M8 22l10-8 8 6 12-10"/></svg><h3>דשבורדים</h3><p>מצב ההיתרים, הפרויקטים והיעדים, במבט אחד.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><path d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4z"/><path d="M18 8v28M30 12v28"/><circle class="hl" cx="24" cy="22" r="4"/></svg><h3>מפות ו-GIS</h3><p>שכבות תכנון, ייעודים ונתוני שכונה על מפה אחת.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><path d="M12 6h24v36H12z"/><path d="M17 14h14M17 20h14M17 26h8"/><path class="hl" d="M28 30l6 6M34 30l-6 6"/></svg><h3>מסמכים וחוות דעת</h3><p>טיוטת דרפט, פרוטוקול וחוות דעת בנוסח הקבוע שלכם.</p></div>
+    <div class="kind"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16"/><path d="M24 8v32M8 24h32"/><path class="hl" d="M14 14l20 20"/></svg><h3>למידה והוראה</h3><p>קנה מידה, פרופורציה וקריאת תוכנית, כמשחק שלומדים ממנו.</p></div>
+  </div>
+</section>
+
+<!-- 5. למי -->
+<section class="sec who" id="who">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="n" style="color:#C0606F">04</span>
+      <h2>שלושה שולחנות עבודה, שלושה כאבים</h2>
+      <p>אותו ידע תכנוני, שלוש נקודות מבט: מי ששרטט, מי שמלמד, ומי שמאשר.</p>
+    </div>
+    <div class="who-grid reveal">
+      <div class="who-item">
+        <svg viewBox="0 0 48 48"><path d="M8 42V8h20v34M28 18h12v24M13 15h10M13 22h10M13 29h10"/><path class="hl" d="M4 42h40"/></svg>
+        <h3>משרד אדריכלים</h3>
+        <p>פחות שעות על חישוב ובדיקה, יותר שעות על תכנון.</p>
+        <ul><li>זכויות ושטחים</li><li>בדיקת תאימות לפני הגשה</li><li>הדמיה ראשונית מהירה</li></ul>
+      </div>
+      <div class="who-item">
+        <svg viewBox="0 0 48 48"><path d="M6 40L24 8l18 32z"/><path class="hl" d="M16 40l8-14 8 14"/></svg>
+        <h3>סטודיו והוראה</h3>
+        <p>סטודנטים רואים יחס, נפח וחוק, ולא רק קוראים עליהם.</p>
+        <ul><li>תרגילים אינטראקטיביים</li><li>ניתוח תקדימים</li><li>משוב על פרוגרמה</li></ul>
+      </div>
+      <div class="who-item">
+        <svg viewBox="0 0 48 48"><path d="M6 42h36M10 42V20l14-10 14 10v22"/><path class="hl" d="M18 42V30h12v12"/></svg>
+        <h3>עירייה וועדה</h3>
+        <p>החלטה שקופה ומהירה, שהתושב והיזם מבינים.</p>
+        <ul><li>תקנון בתלת־ממד</li><li>מעקב היתרים</li><li>דשבורד שכונה</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. מספרים וציטוט -->
+<section class="sec wrap reveal">
+  <div class="proof">
+    <div class="numbers" id="numbers"></div>
+    <blockquote class="quote">כשהבנייה זולה, הערך עובר מ"איך לבנות" ל"מה שווה לבנות".
+      <cite>אד' ענת דוד-שטיבלמן</cite>
+    </blockquote>
+  </div>
+</section>
+
+<!-- 7. השיטה -->
+<section class="sec method" id="method">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="n">05</span>
+      <h2>מכאב לכלי <span class="mark">בחמישה צעדים</span></h2>
+      <p>הבינה נכנסת לפני האפיון, לא אחריו. לכן הצעד הרביעי כבר כלי חי.</p>
+    </div>
+    <div class="timeline" id="timeline">
+      <div class="progress" id="progress"></div>
+      <div class="step"><span class="node">1</span><div class="step-card"><span class="label">שיחת אבחון</span><h3>מה כואב, ובאיזו תדירות</h3><p>מאתרים את המשימה שחוזרת, את הטעות שמתגלגלת ואת מי שמחכה לתשובה.</p><div class="out">מפת כאבים בעמוד אחד</div></div></div>
+      <div class="step"><span class="node">2</span><div class="step-card"><span class="label">ניסוח מחדש</span><h3>שלושה עד חמישה ניסוחים לבעיה</h3><p>לפעמים הכאב הוא לא החישוב, אלא זה שאף אחד לא רואה את התוצאה.</p><div class="out">ניסוח נבחר ומנומק</div></div></div>
+      <div class="step"><span class="node">3</span><div class="step-card"><span class="label">שלוש גרסאות</span><h3>שלושה רעיונות שונים, לפני השקעה</h3><p>כלי מהיר, כלי עמוק וכלי שמשנה את התהליך. בוחרים יחד.</p><div class="out">שרטוט של שלוש גרסאות</div></div></div>
+      <div class="step key"><span class="node">4</span><div class="step-card"><span class="label">כלי חי</span><h3>קישור שעובד, על הנתונים שלכם</h3><p>בונים בדפדפן, בלי התקנה וכניסה. בודקים במחשב ובנייד.</p><div class="out">כתובת חיה לצוות</div></div></div>
+      <div class="step"><span class="node">5</span><div class="step-card"><span class="label">הטמעה ומדידה</span><h3>מה השתנה בשגרה</h3><p>מודדים זמן, טעויות ושאלות חוזרות, ומשפרים לפי השימוש בפועל.</p><div class="out">לפני ואחרי, במספרים</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. ידע -->
+<section class="sec wrap reveal" id="knowledge">
+  <div class="sec-head">
+    <span class="n">06</span>
+    <h2>ידע <span class="mark">שאפשר להשתמש בו</span></h2>
+    <p>מאמרים קצרים על AI בתכנון: מה עובד, מה עוד לא, ואיך מחליטים.</p>
+  </div>
+  <div class="posts">
+    <a class="post" href="#contact">
+      <div class="post-art" aria-hidden="true"><svg viewBox="0 0 120 70" fill="none" stroke-width="1.2"><path d="M20 55l30 10 50-15V25L50 10 20 25z" stroke="#2E2E2B"/><path d="M20 25l30 10 50-15M50 35v30" stroke="#7A1E2C"/></svg></div>
+      <div class="post-body"><span class="label">מאמר</span><h3>למה תב"ע צריכה להיראות בתלת־ממד</h3><p>הוראה כתובה מייצרת עשרה פירושים. נפח אחד מייצר שיחה אחת.</p><span class="label">בהכנה</span></div>
+    </a>
+    <a class="post" href="#contact">
+      <div class="post-art" aria-hidden="true"><svg viewBox="0 0 120 70" fill="none" stroke-width="1.2"><rect x="10" y="15" width="40" height="40" stroke="#8D8D87"/><path d="M10 28h40M10 41h40M23 15v40M36 15v40" stroke="#D3D3CE"/><path d="M58 35h14" stroke="#2E2E2B"/><path d="M68 30l5 5-5 5" stroke="#2E2E2B"/><rect x="80" y="15" width="30" height="40" stroke="#7A1E2C"/></svg></div>
+      <div class="post-body"><span class="label">ניתוח</span><h3>מאקסל לכלי: מתי שווה לבנות</h3><p>שלושה סימנים שגיליון העבודה שלכם כבר מבקש להיות כלי.</p><span class="label">בהכנה</span></div>
+    </a>
+    <a class="post" href="#contact">
+      <div class="post-art" aria-hidden="true"><svg viewBox="0 0 120 70" fill="none" stroke-width="1.2"><path d="M15 60h90M25 60V30l35-20 35 20v30" stroke="#2E2E2B"/><path d="M50 60V42h20v18" stroke="#7A1E2C"/></svg></div>
+      <div class="post-body"><span class="label">מדריך</span><h3>AI בוועדה המקומית: מה בודקים ראשון</h3><p>איפה בדיקה אוטומטית חוסכת, ואיפה העין המקצועית חייבת להישאר.</p><span class="label">בהכנה</span></div>
+    </a>
+  </div>
+</section>
+
+<!-- 9. קריאה לפעולה -->
+<section class="sec cta wrap" id="contact">
+  <div class="cta-split reveal">
+    <div class="cta-main">
+      <span class="label" style="color:#EAD3D7">שיחת אבחון, 30 דקות</span>
+      <h2>ספרו לי מה חוזר אצלכם כל שבוע</h2>
+      <p>משפט אחד על הכאב מספיק. אחזור עם ניסוח מחדש והצעה לכלי ראשון.</p>
+      <a class="btn btn-quiet" id="mailBtn" href="#">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14"/><path d="M3 6l9 7 9-7"/></svg>לכתוב לי</a>
+    </div>
+    <div class="cta-side">
+      <h3>כלי אחד בחודש</h3>
+      <p>עדכון קצר: כלי חדש מהמאגר, הכאב שהוא פותר, וקישור לנסות.</p>
+      <form class="field" id="news">
+        <input type="email" required placeholder="המייל שלכם" aria-label="כתובת מייל">
+        <button class="btn btn-dark" type="submit">הצטרפות</button>
+      </form>
+      <p class="sent" id="sent" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="logo" href="#top"><span class="logo-mark">A<i>&amp;</i>I</span><span class="logo-name">אד' ענת<br>דוד-שטיבלמן</span></a>
+        <p>כלים שותפים מבוססי AI לאדריכלות ולתכנון ערים. מהכאב שחוזר, לכלי שעובד.</p>
+      </div>
+      <div><h4>כלים</h4><ul><li><a href="#tools">מכאב לכלי</a></li><li><a href="#kinds">סוגי כלים</a></li><li><a href="#offers">מסלולים</a></li></ul></div>
+      <div><h4>למי</h4><ul><li><a href="#who">משרד אדריכלים</a></li><li><a href="#who">סטודיו והוראה</a></li><li><a href="#who">עירייה וועדה</a></li></ul></div>
+      <div><h4>עוד</h4><ul><li><a href="#method">השיטה</a></li><li><a href="#knowledge">ידע</a></li><li><a href="#contact">צרו קשר</a></li></ul></div>
+    </div>
+    <div class="legal"><span>A&amp;I · אד' ענת דוד-שטיבלמן</span><span id="year"></span></div>
+  </div>
+</footer>
+
+<script>
+/* ===== נתונים: מאגר הכלים. להחלפה בכלים האמיתיים, עם url לכל כלי ===== */
+const AUD = {office:"משרד", studio:"סטודיו", city:"עירייה"};
+const ICONS = {
+  "תלת־ממד":'<path d="M6 22l10 5 10-5V11L16 6 6 11z"/><path d="M6 11l10 5 10-5M16 16v11"/>',
+  "מחשבון":'<rect x="8" y="4" width="16" height="24"/><rect x="11" y="7" width="10" height="5"/><path d="M11 17h2M15 17h2M19 17h2M11 22h2M15 22h2M19 22h2"/>',
+  "פרוגרמה":'<rect x="4" y="5" width="10" height="9"/><rect x="18" y="5" width="10" height="14"/><rect x="4" y="18" width="10" height="9"/><rect x="18" y="23" width="10" height="4"/>',
+  "בדיקה":'<path d="M7 4h13l5 5v19H7z"/><path d="M11 17l4 4 7-8"/>',
+  "דשבורד":'<path d="M4 27h24M7 27v-8M13 27V12M19 27v-6M25 27V8"/>',
+  "מפה":'<path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3z"/><path d="M12 5v19M20 8v19"/>',
+  "מסמך":'<path d="M8 4h16v24H8z"/><path d="M12 10h8M12 15h8M12 20h5"/>',
+  "למידה":'<circle cx="16" cy="16" r="11"/><path d="M16 5v22M5 16h22"/>'
+};
+const TOOLS = [
+  {name:"החוק בתלת־ממד", type:"תלת־ממד", aud:["city","office"], pain:"התקנון כתוב, אבל אף אחד לא רואה את נפח הבנייה המותר.", does:"ממיר הוראות תב\"ע לנפח מותר על המגרש, עם מידות וקווי בניין."},
+  {name:"מחשבון זכויות ושטחים", type:"מחשבון", aud:["office","studio"], pain:"חישוב זכויות לוקח שעות ונשען על גיליון שאף אחד לא סומך עליו.", does:"מחשב שטחים עיקריים, שירות ותכסית, ומראה כל צעד בחישוב."},
+  {name:"מחולל פרוגרמה", type:"פרוגרמה", aud:["city","office"], pain:"פרוגרמה למבנה ציבור נבנית מאפס בכל פרויקט.", does:"בונה תוכנית צרכים מהתקן ומגודל האוכלוסייה, ומפיק טבלת שטחים."},
+  {name:"בודק תוכנית בינוי", type:"בדיקה", aud:["city"], pain:"בדיקת תוכנית מול ההוראות ידנית, ארוכה ונוטה לטעויות.", does:"בודק סעיף אחר סעיף, ומסמן מה תקין, מה חורג ומה חסר."},
+  {name:"רמזור היתרים", type:"דשבורד", aud:["city","office"], pain:"לא ברור איפה כל בקשה עומדת ומי מחכה למי.", does:"מציג כל בקשה בשלב שלה, בירוק, צהוב ואדום, עם הצעד הבא."},
+  {name:"שכבות תכנון על מפה", type:"מפה", aud:["city","studio"], pain:"ייעודים, תוכניות ונתוני שכונה מפוזרים בין מערכות.", does:"מאחד את השכבות על מפה אחת, עם חיפוש לפי גוש, חלקה וכתובת."},
+  {name:"מנסח חוות דעת", type:"מסמך", aud:["city","office"], pain:"חוות דעת ופרוטוקולים נכתבים מחדש בכל פעם.", does:"מנסח טיוטה בנוסח הקבוע שלכם, מתוך הנתונים והבדיקה."},
+  {name:"מעבדת פרופורציות", type:"למידה", aud:["studio"], pain:"סטודנטים מתקשים לראות קנה מידה ויחס בין חללים.", does:"משחק שבו משנים מידות ורואים מיד את ההשפעה על החלל."},
+  {name:"הדמיה ראשונית מטקסט", type:"תלת־ממד", aud:["studio","office"], pain:"סקיצת כוונה ללקוח לוקחת ימים של הדמיה.", does:"הופך תיאור ורפרנסים לכיווני הדמיה ראשוניים לשיחה."}
+];
+
+const grid = document.getElementById("toolGrid");
+grid.innerHTML = TOOLS.map(t => `
+  <article class="tool" data-aud="${t.aud.join(" ")}">
+    <div class="tool-top"><span class="tool-type">${t.type}</span><svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[t.type]||""}</svg></div>
+    <p class="pain">${t.pain}</p>
+    <div><h3>${t.name}</h3><p class="does">${t.does}</p></div>
+    <div class="tool-foot"><span class="aud">${t.aud.map(a=>`<i>${AUD[a]}</i>`).join("")}</span>
+      <a class="link" href="${t.url||"#contact"}">${t.url?"לנסות":"להדגמה"}</a></div>
+  </article>`).join("");
+
+const status = document.getElementById("status");
+function filter(aud){
+  let n = 0;
+  grid.querySelectorAll(".tool").forEach(el => {
+    const on = aud==="all" || el.dataset.aud.includes(aud);
+    el.classList.toggle("dim", !on); if(on) n++;
+  });
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.aud===aud));
+  const who = {all:"כל הקהלים", office:"משרד אדריכלים", studio:"סטודיו והוראה", city:"עירייה וועדה"}[aud];
+  status.innerHTML = `מוצגים <b>${n}</b> מתוך ${TOOLS.length} כלים · נבחר: <b>${who}</b>`;
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => filter(b.dataset.aud)));
+filter("all");
+
+/* מספרים: נגזרים מהנתונים, כדי שלא יהיה מספר שלא נבדק */
+const types = new Set(TOOLS.map(t=>t.type)).size;
+document.getElementById("numbers").innerHTML = [
+  [TOOLS.length,"כלים בדף הזה"],[types,"סוגי כלים"],[3,"קהלים"]
+].map(([v,l]) => `<div><span class="num" data-to="${v}">0</span><span>${l}</span></div>`).join("");
+
+/* כניסה רכה בגלילה, וספירה עולה */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if(!e.isIntersecting) return;
+  e.target.classList.add("in");
+  e.target.querySelectorAll("[data-to]").forEach(n => {
+    const to = +n.dataset.to; let i = 0;
+    const tick = () => { n.textContent = Math.round(++i/20*to); if(i<20) requestAnimationFrame(tick); };
+    tick();
+  });
+  io.unobserve(e.target);
+}), {threshold:.15});
+document.querySelectorAll(".reveal,.step").forEach(el => io.observe(el));
+
+/* קו התקדמות בשיטה */
+const tl = document.getElementById("timeline"), pr = document.getElementById("progress");
+addEventListener("scroll", () => {
+  const r = tl.getBoundingClientRect(), mid = innerHeight*.6;
+  pr.style.height = Math.max(0, Math.min(r.height, mid - r.top)) + "px";
+}, {passive:true});
+
+/* ניווט: מסמן את הפרק הנוכחי */
+const links = [...document.querySelectorAll(".nav a")];
+const secIO = new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href")==="#"+e.target.id));
+}), {rootMargin:"-45% 0px -50% 0px"});
+links.forEach(a => { const s = document.querySelector(a.getAttribute("href")); if(s) secIO.observe(s); });
+
+/* יצירת קשר: המייל מורכב בקוד. להחליף בכתובת האמיתית */
+const MAIL = ["your-mail","example.com"];
+document.getElementById("mailBtn").href = `mailto:${MAIL[0]}@${MAIL[1]}?subject=${encodeURIComponent("שיחת אבחון: הכאב שלנו")}`;
+document.getElementById("news").addEventListener("submit", e => {
+  e.preventDefault();
+  document.getElementById("sent").textContent = "תודה. הכלי הבא יגיע במייל.";
+  e.target.reset();
+});
+document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
