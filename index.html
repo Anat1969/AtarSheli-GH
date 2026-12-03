@@ -92,6 +92,13 @@ img,svg{display:block}
 @media (max-width:900px){.hero{grid-template-columns:1fr;min-height:auto}.hero-art{order:-1;padding:24px 0 0}.hero-art svg{max-height:38vh}}
 
 /* ===== כותרת פרק: מספר, תווית, משפט ===== */
+.film{background:var(--g100)}
+.film-grid{display:grid;grid-template-columns:1.618fr 1fr;gap:clamp(24px,4vw,72px);align-items:center}
+.film video{width:100%;aspect-ratio:1280/800;display:block;background:#141413;box-shadow:var(--shadow-up)}
+.film-text h2{font-size:var(--t2)}
+.film-text p{color:var(--g700);font-size:var(--t4);margin-top:16px;max-width:28em}
+.film-text .credit{font-size:13px;color:var(--g500);margin-top:24px}
+@media (max-width:900px){.film-grid{grid-template-columns:1fr}}
 .sec{padding-block:clamp(64px,8vw,128px)}
 .sec-head{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:baseline;margin-bottom:clamp(32px,4vw,56px);max-width:1100px}
 .sec-head .n{font-family:var(--f-num);font-size:var(--t5);color:var(--bordeaux);grid-row:span 2}
@@ -319,6 +326,7 @@ footer{background:var(--black);color:var(--g300);padding-block:clamp(48px,6vw,96
         <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>ספרו לי על הכאב</a>
       <a class="btn btn-quiet" href="#tools">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>לראות כלים מהמאגר</a>
+      <a class="link" href="#film" style="align-self:center">סרטון של דקה וחצי</a>
     </div>
   </div>
 
@@ -356,6 +364,19 @@ footer{background:var(--black);color:var(--g300);padding-block:clamp(48px,6vw,96
 </section>
 
 <!-- 2. שני מסלולים -->
+<!-- הסרטון: האתר בתנועה. קריינות Gemini (Aoede), מהירות 1.2 צרובה בקובץ -->
+<section class="sec film" id="film">
+  <div class="wrap film-grid">
+    <video controls preload="none" playsinline poster="/media/demo-poster.jpg" src="/media/demo.mp4" aria-label="סרטון: מהכאב שחוזר, לכלי שעובד"></video>
+    <div class="film-text reveal">
+      <span class="label">בדקה וחצי</span>
+      <h2>מהכאב שחוזר,<br>לכלי שעובד</h2>
+      <p>החזון, שתי הדרכים להתחיל, המאגר והשיטה, בסרטון אחד עם קול.</p>
+      <p class="credit">מוזיקה: הלחנה מקורית, A&amp;I</p>
+    </div>
+  </div>
+</section>
+
 <section class="sec wrap reveal" id="offers">
   <div class="sec-head">
     <span class="n">01</span>
