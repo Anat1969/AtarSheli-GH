@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A&amp;I: מהכאב שחוזר, לכלי שעובד</title>
+<meta name="description" content="כלים שותפים מבוססי AI לאדריכלות ולתכנון ערים. הייקו, חזון וסרטון של דקה וחצי.">
+<meta property="og:title" content="A&amp;I: מהכאב שחוזר, לכלי שעובד">
+<meta property="og:description" content="כשהבנייה זולה, הערך עובר מאיך לבנות למה שווה לבנות.">
+<meta property="og:image" content="https://atarsheli-gh.vercel.app/media/demo-poster.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#F3F3F1;overflow-x:hidden}
+body{font-family:"IBM Plex Sans Hebrew",sans-serif;color:#141413;--topbar-h:64px}
+.bar{height:64px;display:flex;align-items:center;gap:16px;padding:0 clamp(16px,4vw,56px)}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.logo-mark{font-weight:300;font-size:28px;direction:ltr;letter-spacing:-.02em}
+.logo-mark i{font-style:normal;color:#7A1E2C}
+.logo-name{font-size:12px;line-height:1.2;color:#5B5B56;border-inline-start:1px solid #D3D3CE;padding-inline-start:12px}
+.bar a.site{margin-inline-start:auto;font-size:14px;color:#5B5B56;text-decoration:none}
+main{padding:0 clamp(16px,4vw,56px) 12px}
+/* האמנות: עיר שנבנית מהמאגר */
+.city{background:#fff}
+.city .b{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+.city .plot{stroke-dasharray:6 6;animation:draw 2.4s ease both}
+@keyframes rise{from{transform:scaleY(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{from{stroke-dashoffset:400;opacity:0}to{stroke-dashoffset:0;opacity:1}}
+.city .ghost{opacity:0;animation:ghost 1.4s ease forwards,breathe 3.2s ease-in-out infinite}
+@keyframes ghost{to{opacity:1}}
+@keyframes breathe{50%{filter:drop-shadow(0 0 6px rgba(122,30,44,.35))}}
+@media (prefers-reduced-motion:reduce){.city .b,.city .plot{animation:none}.city .ghost{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="/cover.html" aria-label="A&amp;I, הכריכה">
+    <span class="logo-mark">A<i>&amp;</i>I</span>
+    <span class="logo-name">אד' ענת<br>דוד-שטיבלמן</span>
+  </a>
+  <a class="site" href="/">לאתר</a>
+</header>
+<main>
+  <app-cover id="cover">
+    <div slot="art" class="city" id="art" role="img" aria-label="עיר שכל בניין בה הוא כלי מהמאגר"></div>
+  </app-cover>
+</main>
+<script src="https://appofapp-gh.vercel.app/cover.js"></script>
+<script>
+const SB = 'https://ktqmwpbzcnzkhjskqisy.supabase.co', KEY = 'sb_publishable_IkreG7naPa1h-d4kGp1gpA_sLU4tg5q';
+const DOMAINS = ['architecture', 'urban', 'municipal'];
+// אותם כלי דגל כמו בדף הבית (app.js)
+const FEATURED = ['app-rova3d-20261115', 'app-1791738683589', 'app-1791687543093', 'app-1774954041655', 'app-1793845400000', 'app-1793838300000'];
+
+async function tools() {
+  try {
+    const or = DOMAINS.map((x) => `data->domains.cs.["${x}"]`).join(',');
+    const r = await fetch(`${SB}/rest/v1/aoa_apps?select=id,data&or=(${encodeURIComponent(or)})`, { headers: { apikey: KEY } });
+    const rows = await r.json();
+    if (!Array.isArray(rows) || !rows.length) throw 0;
+    return rows;
+  } catch { return (await fetch('data/apps.json')).json(); }
+}
+
+// עיר איזומטרית: כל כלי בניין. גובה = לכמה קהלים הוא משרת (ועוד קומה אם אפשר לנסות אותו). בורדו = כלי דגל.
+function city(rows) {
+  const list = rows.filter((r) => r.id !== 'app-atarsheli-gh').map((r) => {
+    const d = r.data || {};
+    const aud = Math.max(1, (d.contexts || []).length);
+    return { id: r.id, title: d.title || d.name || '', floors: aud + ((d.websiteUrl || d.previewUrl) ? 1 : 0), flag: FEATURED.includes(r.id) };
+  });
+  // כלי הדגל במרכז העיר, השאר סביבם לפי הגובה
+  const cols = Math.ceil(Math.sqrt(list.length + 1));
+  const cells = [];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < cols; j++) cells.push([i, j, Math.hypot(i - (cols - 1) / 2, j - (cols - 1) / 2)]);
+  cells.sort((a, b) => a[2] - b[2]);
+  const order = [...list].sort((a, b) => (b.flag - a.flag) || (b.floors - a.floors));
+  const A = 30, F = 15, W = 1200, H = 760, ox = W / 2, oy = 150;
+  const iso = (i, j) => [ox + (i - j) * A, oy + (i + j) * A / 2];
+  const ghostCell = cells[0];
+  const placed = order.map((t, k) => ({ ...t, i: cells[k + 1][0], j: cells[k + 1][1] })).sort((a, b) => (a.i + a.j) - (b.i + b.j));
+  const g = 0.16; // רווח בין בניינים, כמו רחוב
+  const box = (t, n) => {
+    const [x0, y0] = iso(t.i + g, t.j + g), [x1, y1] = iso(t.i + 1 - g, t.j + g), [x2, y2] = iso(t.i + 1 - g, t.j + 1 - g), [x3, y3] = iso(t.i + g, t.j + 1 - g);
+    const h = t.floors * F + (t.flag ? 22 : 0);
+    const up = (p) => p.map(([x, y]) => `${x.toFixed(1)},${(y - h).toFixed(1)}`).join(' ');
+    const top = up([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]);
+    const right = `${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${up([[x2, y2], [x1, y1]])}`;
+    const left = `${x3.toFixed(1)},${y3.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${up([[x2, y2], [x3, y3]])}`;
+    const [ct, cr, cl, st] = t.flag ? ['#9B3A49', '#7A1E2C', '#5C1521', '#5C1521'] : ['#FFFFFF', '#E9E9E5', '#D3D3CE', '#8D8D87'];
+    const floors = Array.from({ length: t.floors - 1 }, (_, f) => { const yy = (f + 1) * F; return `<polyline points="${x3.toFixed(1)},${(y3 - yy).toFixed(1)} ${x2.toFixed(1)},${(y2 - yy).toFixed(1)} ${x1.toFixed(1)},${(y1 - yy).toFixed(1)}" fill="none" stroke="${st}" stroke-opacity=".35" stroke-width=".7"/>`; }).join('');
+    return `<g class="b" style="animation-delay:${(0.4 + n * 0.035).toFixed(2)}s"><title>${t.title.replace(/[<&]/g, '')}</title>
+      <polygon points="${left}" fill="${cl}" stroke="${st}" stroke-width=".8"/><polygon points="${right}" fill="${cr}" stroke="${st}" stroke-width=".8"/>
+      <polygon points="${top}" fill="${ct}" stroke="${st}" stroke-width=".8"/>${floors}</g>`;
+  };
+  const [p0, p1, p2, p3] = [iso(-0.6, -0.6), iso(cols + 0.6, -0.6), iso(cols + 0.6, cols + 0.6), iso(-0.6, cols + 0.6)];
+  const plot = `<polygon class="plot" points="${[p0, p1, p2, p3].map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#7A1E2C" stroke-opacity=".55" stroke-width="1.2"/>`;
+  const grid = Array.from({ length: cols + 1 }, (_, k) => { const [a, b] = [iso(k, 0), iso(k, cols)], [c, d] = [iso(0, k), iso(cols, k)]; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}"/>`; }).join('');
+  // הכלי הבא: נפח מקווקו בבורדו במרכז העיר, שנבנה אחרי כל השאר. "הכאב התכנוני שלכם הוא כלי שעוד לא נבנה"
+  const gi = ghostCell[0], gj = ghostCell[1], gh = 13 * F, gd = (0.6 + placed.length * 0.035).toFixed(2);
+  const gp = [iso(gi + g, gj + g), iso(gi + 1 - g, gj + g), iso(gi + 1 - g, gj + 1 - g), iso(gi + g, gj + 1 - g)];
+  const pts = (arr, dy) => arr.map(([x, y]) => `${x.toFixed(1)},${(y - dy).toFixed(1)}`).join(' ');
+  const ghost = `<g class="ghost" style="animation-delay:${gd}s"><title>הכלי הבא: הכאב שלכם</title>
+    <polygon points="${pts(gp, 0)}" fill="#7A1E2C" fill-opacity=".12"/>
+    <polygon points="${pts(gp, gh)}" fill="#7A1E2C" fill-opacity=".08" stroke="#7A1E2C" stroke-width="1.4" stroke-dasharray="5 4"/>
+    ${[1, 2, 3].map((k) => `<line x1="${gp[k][0].toFixed(1)}" y1="${gp[k][1].toFixed(1)}" x2="${gp[k][0].toFixed(1)}" y2="${(gp[k][1] - gh).toFixed(1)}" stroke="#7A1E2C" stroke-width="1.4" stroke-dasharray="5 4"/>`).join('')}
+    <polyline points="${pts([gp[3], gp[2], gp[1]], 0)}" fill="none" stroke="#7A1E2C" stroke-width="1.4" stroke-dasharray="5 4"/></g>`;
+  // מסגרת צמודה לעיר, כדי שתמלא את האמנות
+  const minX = p3[0] - 20, maxX = p1[0] + 20, minY = Math.min(p0[1] - 7 * F, iso(gi, gj)[1] - 13 * F) - 30, maxY = p2[1] + 20;
+  // הנפח המקווקו נכנס בסדר הציור הנכון (אחורה-קדימה)
+  const back = placed.filter((t) => t.i + t.j <= gi + gj).map((t, k) => box(t, k));
+  const front = placed.filter((t) => t.i + t.j > gi + gj).map((t, k) => box(t, back.length + k));
+  document.getElementById('art').innerHTML = `<svg viewBox="${minX.toFixed(0)} ${minY.toFixed(0)} ${(maxX - minX).toFixed(0)} ${(maxY - minY).toFixed(0)}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;padding:4%" direction="ltr">
+    <g stroke="#D3D3CE" stroke-width=".6" opacity=".7">${grid}</g>${plot}${back.join('')}${ghost}${front.join('')}</svg>`;
+  return list;
+}
+
+(async () => {
+  const list = city(await tools());
+  document.getElementById('cover').config = {
+    name: 'A&I',
+    subtitle: 'כלים שותפים לאדריכלות ולתכנון ערים',
+    kicker: ['אד׳ ענת דוד-שטיבלמן · אדריכלית'],
+    haiku: ['אותה בדיקה, כל שבוע', 'קו בניין נפתח לנפח', 'הכאב נהיה כלי'],
+    vision: 'כשהבנייה זולה, הערך עובר מ"איך לבנות" ל**"מה שווה לבנות"**.',
+    goal: `**${list.length} כלים חיים** בדפדפן: בוחרים אחד, מתאימים אותו, או בונים חדש סביב הכאב שלכם.`,
+    open: { label: 'פתיחה', href: '/' },
+    video: { src: '/media/demo.mp4', poster: '/media/demo-poster.jpg', caption: 'דקה וחצי, עם קול. מוזיקה: הלחנה מקורית, A&I', label: 'הסרטון' },
+    share: { title: 'A&I: מהכאב שחוזר, לכלי שעובד', text: 'כלים שותפים מבוססי AI לאדריכלות ולתכנון ערים' },
+    credit: 'האמנות: כל בניין הוא כלי חי מהמאגר. הגובה: לכמה קהלים הוא משרת. בבורדו: כלי הדגל. במרכז, מקווקו: הכלי הבא, הכאב שלכם.',
+    palette: { ink: '#141413', paper: '#F3F3F1', accent: '#7A1E2C', marker: '#EBC9CF' },
+  };
+})();
+</script>
+</body>
+</html>
